@@ -17,7 +17,7 @@ use crate::{
         CpuLoadFetcher, DeFetcher, DistroFetcher, KernelFetcher, ManualTerminalFetcher,
         NetworkFetcher, ShellFetcher, TimeFetcher, UptimeFetcher, UserFetcher,
     },
-    renderer::DynamicRenderer,
+    renderer::Renderer,
     state::AppState,
 };
 
@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut sys = System::new();
     let mut net = Networks::new();
     let mut cpu_fetcher = CpuLoadFetcher;
-    let renderer = DynamicRenderer::new(color, logo::LOGO_WIDTH, logo::LOGO_HEIGHT);
+    let renderer = Renderer::new(color, logo::LOGO_WIDTH, logo::LOGO_HEIGHT);
     let _ = state.populate_user(&user_fetcher);
     let _ = state.populate_distro(&distro_fetcher);
     let _ = state.populate_kernel(&kernel_fetcher);

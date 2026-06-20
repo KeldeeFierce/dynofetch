@@ -14,69 +14,7 @@ use crossterm::terminal::ClearType;
 
 use crate::state::AppState;
 
-pub struct StaticRenderer {
-    delimeter: String,
-    color: Color,
-}
-
-impl StaticRenderer {
-    pub fn new(color: Color) -> Self {
-        Self {
-            delimeter: "-".to_owned(),
-            color,
-        }
-    }
-}
-
-impl StaticRenderer {
-    pub fn render(&self, app_state: &AppState) {
-        match app_state.get_user() {
-            Some(user) => println!("{}", user.with(self.color).bold()),
-            None => println!("unknown"),
-        }
-
-        let delimeter_len = match app_state.get_user() {
-            Some(user) => user.len(),
-            None => 7,
-        };
-
-        let delimeter = self.delimeter.repeat(delimeter_len);
-
-        println!("{}", delimeter);
-
-        match app_state.get_distro() {
-            Some(distro) => println!("{} {}", "Distro:".with(self.color).bold(), distro),
-            None => println!("{} unknown", "Distro:".with(self.color).bold()),
-        }
-
-        match app_state.get_kernel() {
-            Some(kernel) => println!("{} {}", "Kernel:".with(self.color).bold(), kernel),
-            None => println!("{} unknown", "Kernel:".with(self.color).bold()),
-        }
-
-        match app_state.get_shell() {
-            Some(shell) => println!("{} {}", "Shell:".with(self.color).bold(), shell),
-            None => println!("{} unknown", "Shell:".with(self.color).bold()),
-        }
-
-        match app_state.get_de() {
-            Some(de) => println!("{} {}", "DE:".with(self.color).bold(), de),
-            None => println!("{} unknown", "DE:".with(self.color).bold()),
-        }
-
-        match app_state.get_terminal() {
-            Some(term) => println!("{} {}", "Terminal:".with(self.color).bold(), term),
-            None => println!("{} unknown", "Termimal:".with(self.color).bold()),
-        }
-
-        match app_state.get_cpu_load() {
-            Some(cpu_load) => println!("{} {}", "CPU load:".with(self.color).bold(), cpu_load),
-            None => println!("{} unknown", "CPU load:".with(self.color).bold()),
-        }
-    }
-}
-
-pub struct DynamicRenderer {
+pub struct Renderer {
     delimeter: String,
     color: Color,
     // logo: String,
@@ -84,7 +22,7 @@ pub struct DynamicRenderer {
     logo_height: u16,
 }
 
-impl DynamicRenderer {
+impl Renderer {
     pub fn new(color: Color, logo_width: u16, logo_height: u16) -> Self {
         Self {
             delimeter: "-".to_owned(),
@@ -108,13 +46,40 @@ impl DynamicRenderer {
             queue!(stdout, MoveTo(0, i as u16), Print(line.with(self.color)))?;
         }
 
-        // queue!(stdout, MoveTo(0, 0), Print(logo))?;
+        macro_rules! draw_common {
+            ($func: expr, $name: expr, $glyph:expr) => {
+                match $func {
+                    Some(item) => {
+                        queue!(
+                            stdout,
+                            MoveTo(text_start, top_line),
+                            Print(format!(
+                                "{}:{} {}",
+                                $name.with(self.color).bold(),
+                                $glyph.with(self.color).bold(),
+                                item
+                            ))
+                        )?;
+                        top_line += 1;
+                    }
+                    None => {
+                        queue!(
+                            stdout,
+                            MoveTo(text_start, top_line),
+                            Print(format!("{} unknown", $name.with(self.color).bold()))
+                        )?;
+                        top_line += 1;
+                    }
+                }
+            };
+        }
 
         match app_state.get_user() {
             Some(user) => {
                 queue!(
                     stdout,
                     MoveTo(text_start, top_line),
+                    Print(format!("{}", user.with(self.color).bold())),
                     Print(format!("{}", user.with(self.color).bold()))
                 )?;
                 top_line += 1;
@@ -135,104 +100,11 @@ impl DynamicRenderer {
         queue!(stdout, MoveTo(text_start, top_line), Print(&delimeter))?;
         top_line += 1;
 
-        match app_state.get_distro() {
-            Some(distro) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} {}", "Distro:".with(self.color).bold(), distro))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "Distro:".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
-
-        match app_state.get_kernel() {
-            Some(kernel) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} {}", "Kernel:".with(self.color).bold(), kernel))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "Kernel:".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
-
-        match app_state.get_shell() {
-            Some(shell) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} {}", "Shell:".with(self.color).bold(), shell))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "Shell:".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
-
-        match app_state.get_de() {
-            Some(de) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} {}", "DE:".with(self.color).bold(), de))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "DE:".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
-
-        match app_state.get_terminal() {
-            Some(terminal) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!(
-                        "{} {}",
-                        "Terminal:".with(self.color).bold(),
-                        terminal
-                    ))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "Terminal:".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
+        draw_common!(app_state.get_distro(), "Distro", "");
+        draw_common!(app_state.get_kernel(), "Kernel", "");
+        draw_common!(app_state.get_shell(), "Shell", "");
+        draw_common!(app_state.get_de(), "DE", "");
+        draw_common!(app_state.get_terminal(), "Terminal", "");
 
         // Dynamic Part
         // CPU
@@ -243,74 +115,13 @@ impl DynamicRenderer {
         queue!(stdout, MoveTo(text_start, top_line), Print(&delimeter))?;
         top_line += 1;
 
-        match app_state.get_time() {
-            Some(time) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!(
-                        "{} {}",
-                        "Time: \u{e641}".with(self.color).bold(),
-                        time
-                    ))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "Time: ".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
-
-        match app_state.get_cpu_load() {
-            Some(cpu_load) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!(
-                        "{} {}%",
-                        "CPU load: \u{f4bc}".with(self.color).bold(),
-                        (cpu_load * 100.0).round() / 100.0 //round to 2 decimal places
-                    ))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "CPU load:".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
-
-        match app_state.get_uptime() {
-            Some(uptime) => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!(
-                        "{} {}",
-                        "Uptime: \u{f1ad2}".with(self.color).bold(),
-                        uptime
-                    ))
-                )?;
-                top_line += 1;
-            }
-            None => {
-                queue!(
-                    stdout,
-                    MoveTo(text_start, top_line),
-                    Print(format!("{} unknown", "Uptime: ".with(self.color).bold()))
-                )?;
-                top_line += 1;
-            }
-        }
+        draw_common!(app_state.get_time(), "Time", " \u{e641}");
+        draw_common!(
+            app_state.get_cpu_load_human_readable(),
+            "CPU load",
+            "\u{f4bc}"
+        );
+        draw_common!(app_state.get_uptime(), "Uptime", "\u{f1ad2}");
 
         match app_state.get_network() {
             Some(network) => {

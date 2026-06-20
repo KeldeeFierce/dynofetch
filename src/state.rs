@@ -147,6 +147,13 @@ impl AppState {
         self.cpu_load
     }
 
+    pub fn get_cpu_load_human_readable(&self) -> Option<String> {
+        if let Some(cpu_load) = self.cpu_load {
+            return Some(format!("{}%", (cpu_load * 100.0).round() / 100.0));
+        }
+        None
+    }
+
     pub fn update_uptime<F>(&mut self, fetcher: &F) -> Result<(), Box<dyn Error>>
     where
         F: StaticFetcher<String>,
