@@ -21,6 +21,7 @@ use crate::{
     state::AppState,
 };
 
+mod config;
 pub mod errors;
 pub mod fetchers;
 pub mod logo;
