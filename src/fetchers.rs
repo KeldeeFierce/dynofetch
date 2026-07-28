@@ -1,10 +1,12 @@
 use std::{
+    cell::RefCell,
     env,
     error::Error,
     ffi::CStr,
     fs::{self},
     io, mem,
     process::Command,
+    rc::Rc,
 };
 
 use chrono::Local;
@@ -176,29 +178,15 @@ impl StaticFetcher<String> for TimeFetcher {
     }
 }
 
-// pub struct CpuLoadFetcher<'a> {
-//     sys: &'a mut System,
-// }
-//
-// impl<'a> CpuLoadFetcher<'a> {
-//     pub fn new(sys: &'a mut System) -> Self {
-//         Self { sys }
-//     }
-// }
-//
-// impl<'a> DynamicFetcher<f32> for CpuLoadFetcher<'a> {
-//     fn fetch(&mut self) -> Result<f32, Box<dyn Error>> {
-//         self.sys.refresh_cpu_usage();
-//         Ok(self.sys.global_cpu_usage())
-//     }
-// }
+pub struct CpuLoadFetcher {
+    pub system: Rc<RefCell<System>>,
+}
 
-pub struct CpuLoadFetcher;
-
-impl SysInfoFetcher<f32, System> for CpuLoadFetcher {
-    fn fetch(&mut self, sys: &mut System) -> Result<f32, Box<dyn Error>> {
-        sys.refresh_cpu_usage();
-        Ok(sys.global_cpu_usage())
+impl StaticFetcher<f32> for CpuLoadFetcher {
+    fn fetch(&self) -> Result<f32, Box<dyn Error>> {
+        let mut system = self.system.borrow_mut();
+        system.refresh_cpu_usage();
+        Ok(system.global_cpu_usage())
     }
 }
 
@@ -257,14 +245,17 @@ pub struct NetworkSpeed {
     pub down: u64,
 }
 
-pub struct NetworkFetcher;
+pub struct NetworkFetcher {
+    pub netwoks: Rc<RefCell<Networks>>,
+}
 
-impl SysInfoFetcher<NetworkSpeed, Networks> for NetworkFetcher {
-    fn fetch(&mut self, sys: &mut Networks) -> Result<NetworkSpeed, Box<dyn Error>> {
-        sys.refresh(true);
+impl StaticFetcher<NetworkSpeed> for NetworkFetcher {
+    fn fetch(&self) -> Result<NetworkSpeed, Box<dyn Error>> {
+        let mut networks = self.netwoks.borrow_mut();
+        networks.refresh(true);
         let mut up = 0;
         let mut down = 0;
-        for (_, data) in sys.iter() {
+        for (_, data) in networks.iter() {
             up += data.transmitted();
             down += data.received();
         }

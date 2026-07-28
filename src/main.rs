@@ -1,6 +1,9 @@
 use std::{
+    cell::RefCell,
     error::Error,
     io::stdout,
+    process::exit,
+    rc::Rc,
     time::{Duration, Instant},
 };
 
@@ -13,12 +16,13 @@ use crossterm::{
 use sysinfo::{Networks, System};
 
 use crate::{
+    config::Config,
     fetchers::{
         CpuLoadFetcher, DeFetcher, DistroFetcher, KernelFetcher, ManualTerminalFetcher,
         NetworkFetcher, ShellFetcher, TimeFetcher, UptimeFetcher, UserFetcher,
     },
     renderer::Renderer,
-    state::AppState,
+    state::{AppState, StaticFetcher},
 };
 
 mod config;
@@ -29,11 +33,11 @@ pub mod renderer;
 pub mod state;
 
 fn main() -> Result<(), Box<dyn Error>> {
-    // let color = Color::Rgb {
-    //     r: 204,
-    //     g: 255,
-    //     b: 229,
-    // };
+    let config = Config::load().unwrap_or_else(|e| {
+        println!("Error loading config {e}");
+        exit(1);
+    });
+
     let logo = Vec::from(logo::LOGO_DYN);
     let color = Color::DarkGreen;
     let mut state = AppState::new();
@@ -45,11 +49,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     let terminal_fetcher = ManualTerminalFetcher;
     let uptime_fetcher = UptimeFetcher;
     let time_fetcher = TimeFetcher;
-    let mut net_fetcher = NetworkFetcher;
 
-    let mut sys = System::new();
-    let mut net = Networks::new();
-    let mut cpu_fetcher = CpuLoadFetcher;
+    let mut sys = Rc::new(RefCell::new(System::new()));
+    let mut net = Rc::new(RefCell::new(Networks::new()));
+    let mut cpu_fetcher = CpuLoadFetcher { system: sys };
+    let mut net_fetcher = NetworkFetcher {
+        netwoks: Rc::clone(&net),
+    };
+
     let renderer = Renderer::new(color, logo::LOGO_WIDTH, logo::LOGO_HEIGHT);
     let _ = state.populate_user(&user_fetcher);
     let _ = state.populate_distro(&distro_fetcher);
@@ -117,4 +124,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     stdout().execute(cursor::Show)?;
 
     Ok(())
+}
+
+struct App {
+    app_state: AppState,
+    static_fetchers: Vec<StaticFetcher>,
 }

@@ -178,15 +178,11 @@ impl AppState {
         self.time.as_deref()
     }
 
-    pub fn update_network<F>(
-        &mut self,
-        fetcher: &mut F,
-        net: &mut Networks,
-    ) -> Result<(), Box<dyn Error>>
+    pub fn update_network<F>(&mut self, fetcher: &mut F) -> Result<(), Box<dyn Error>>
     where
-        F: SysInfoFetcher<NetworkSpeed, Networks>,
+        F: StaticFetcher<NetworkSpeed>,
     {
-        self.network = Some(fetcher.fetch(net)?);
+        self.network = Some(fetcher.fetch()?);
         Ok(())
     }
 
